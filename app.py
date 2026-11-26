@@ -238,6 +238,22 @@ def salud():
     return {'ok': True, 'app': 'futbolapp'}, 200
 
 
+@app.route('/sw.js')
+def service_worker():
+    """El service worker de la app instalable (static/sw.js).
+
+    Se sirve desde la raíz y no desde /static/: un service worker solo controla
+    las páginas que cuelgan de su carpeta, y desde /static/ no vería ninguna
+    pantalla. Sin esta ruta, /sw.js caía en el 404 y redirigía a «entrar», y el
+    navegador no lo registraba. `no-cache` para que una versión nueva llegue a
+    los teléfonos en la siguiente visita, no a la semana.
+    """
+    from flask import send_from_directory
+    resp = send_from_directory(app.static_folder, 'sw.js', mimetype='application/javascript', max_age=0)
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
+
+
 @app.errorhandler(404)
 def _404(_e):
     #  A una llamada de /api/ hay que decirle que esa direccion no existe. El

@@ -261,6 +261,12 @@ borra el `_remember='clear'` y la cookie de «recordarme» sobrevive.
 pero no consultan nada hasta que alguien lee un atributo. Si los conviertes en un
 dict normal, le añades una consulta a Supabase a cada pantalla de la app.
 
+**El service worker no guarda pantallas.** `static/sw.js` se sirve en `/sw.js`
+desde `app.py` (en /static/ no controlaría ninguna pantalla). Solo abre las
+navegaciones por la red y, sin conexión, enseña `static/offline.html`. Nada de
+cachear páginas: son fichas de jugadores y salud mental, y en un teléfono
+compartido se verían las de otro. Si lo cambias, sube su `VERSION`.
+
 ---
 
 ## Desplegar

@@ -33,6 +33,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="ProFoot">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+  {# El service worker (static/sw.js): sin él, Samsung Internet y los Chrome viejos
+     no ofrecen «Instalar app», solo un acceso directo que se abre en el navegador.
+     Y sin red enseña nuestra página «Sin conexión», no la del navegador. #}
+  <script>if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });</script>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
