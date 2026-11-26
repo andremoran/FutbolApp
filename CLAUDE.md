@@ -267,6 +267,14 @@ navegaciones por la red y, sin conexión, enseña `static/offline.html`. Nada de
 cachear páginas: son fichas de jugadores y salud mental, y en un teléfono
 compartido se verían las de otro. Si lo cambias, sube su `VERSION`.
 
+**Instalada en el iPhone, la barra de estado es `black`, no `black-translucent`.**
+Con translucent, WebKit acorta la ventana de la app instalada lo que mide la
+barra de estado y abajo queda una franja vacía que el CSS no alcanza. Con
+`black`, iOS la pinta con el theme-color (verde). iOS congela las etiquetas
+`apple-mobile-web-app-*` al instalar: un cambio ahí no se ve sin quitar la app y
+volver a añadirla. Y lo que va pegado abajo usa `max(30px, env(safe-area-inset-bottom))`,
+nunca la suma: los 30px de la app nativa ya son el hueco de la rayita de inicio.
+
 ---
 
 ## Desplegar

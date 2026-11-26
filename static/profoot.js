@@ -128,7 +128,7 @@
     var el = document.createElement('div');
     el.textContent = msg;
     el.style.cssText =
-      'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom,0px));' +
+      'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + max(30px, env(safe-area-inset-bottom,0px)));' +
       'z-index:500;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:700;' +
       'box-shadow:0 8px 20px rgba(0,0,0,.18);max-width:88vw;text-align:center;' +
       'opacity:0;transition:opacity .2s,transform .2s;' +

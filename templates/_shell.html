@@ -30,7 +30,13 @@
   <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  {# `black` y no `black-translucent`: con translucent, WebKit hace la ventana de
+     la app instalada más corta (le resta la barra de estado) y abajo queda una
+     franja que ningún CSS alcanza. Con `black` iOS pinta la barra de estado con
+     el theme-color del arranque (#047857, el verde del hero). iOS congela estas
+     etiquetas al instalar: para ver un cambio aquí hay que quitar la app de la
+     pantalla de inicio y volver a añadirla. #}
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="ProFoot">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
   {# El service worker (static/sw.js): sin él, Samsung Internet y los Chrome viejos

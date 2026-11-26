@@ -101,8 +101,9 @@ img, svg { max-width: 100%; }
 
 .pf-scroll {
   flex: 1;
-  /* Deja aire para que la barra flotante no tape el último elemento (RN: paddingBottom 120) */
-  padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  /* Deja aire para que la barra flotante no tape el último elemento (RN: paddingBottom 120).
+     max() y no suma: ver la nota de .pf-tabbar--player. */
+  padding-bottom: calc(90px + max(30px, env(safe-area-inset-bottom, 0px)));
 }
 
 .pf-wrap { width: 100%; margin: 0 auto; }
@@ -321,20 +322,27 @@ img, svg { max-width: 100%; }
   border-top: 1px solid var(--border);
 }
 
-/* Jugador (nativo): barra FLOTANTE redondeada */
+/* Jugador (nativo): barra FLOTANTE redondeada
+   Los 30px de la app nativa YA son el hueco de la rayita de inicio del iPhone.
+   Sumarles env(safe-area-inset-bottom) los duplicaba: en Safari no se notaba
+   (ahí vale 0), pero con la app instalada vale ~34px y quedaban 64px vacíos
+   debajo de la barra. max(): 30px en el navegador, el margen del teléfono si
+   es mayor. */
 .pf-tabbar--player {
   left: 10px; right: 10px;
-  bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+  bottom: max(30px, env(safe-area-inset-bottom, 0px));
   height: 60px; padding: 5px 0;
   border-radius: 15px;
   box-shadow: 0 2px 3.84px rgba(0,0,0,0.10);
 }
 
-/* Entrenador (nativo): barra PLANA alta pegada abajo */
+/* Entrenador (nativo): barra PLANA alta pegada abajo (90px, 30 de ellos de
+   relleno inferior). Mismo max() que la del jugador: con suma, instalada en el
+   iPhone medía 124px con 64px en blanco bajo los iconos. */
 .pf-tabbar--coach {
   left: 0; right: 0; bottom: 0;
-  height: calc(90px + env(safe-area-inset-bottom, 0px));
-  padding: 10px 0 calc(30px + env(safe-area-inset-bottom, 0px));
+  height: calc(60px + max(30px, env(safe-area-inset-bottom, 0px)));
+  padding: 10px 0 max(30px, env(safe-area-inset-bottom, 0px));
 }
 
 .pf-tab {
