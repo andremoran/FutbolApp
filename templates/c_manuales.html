@@ -416,9 +416,32 @@
     </div>
     <a class="pf-btn pf-btn--ghost" style="padding:6px 10px;font-size:12px"
        href="{{ url_for('futbol.c_eval_jugador', pid=m.id) }}">Ficha</a>
+    {% if cuentas_libres %}
+    <button class="pf-btn pf-btn--ghost" type="button" style="padding:6px 10px;font-size:12px"
+            aria-expanded="false" aria-controls="vin-{{ m.id }}"
+            onclick="abrirVincular(this, '{{ m.id }}')">Vincular</button>
+    {% endif %}
     <button class="pf-btn pf-btn--ghost" type="button" style="padding:6px 10px;font-size:12px"
             onclick="archivar('{{ m.id }}', '{{ m.nombre|e }}')">✕</button>
   </div>
+  {% if cuentas_libres %}
+  {# Cuando el chico por fin se registra, su ficha se enchufa a su cuenta con
+     todo lo anotado: perfil, histórico, asistencia, partidos y ficha médica. #}
+  <div id="vin-{{ m.id }}" hidden style="padding:4px 0 12px 44px">
+    <label class="pf-label" for="vin-sel-{{ m.id }}">¿Cuál es la cuenta de {{ m.nombre }}?</label>
+    <div class="pf-row" style="gap:8px">
+      <select class="pf-select pf-grow" id="vin-sel-{{ m.id }}">
+        <option value="">— Elige su cuenta —</option>
+        {% for j in cuentas_libres %}
+        <option value="{{ j.id }}">{% if j.fut and j.fut.dorsal %}#{{ j.fut.dorsal }} {% endif %}{{ j.name }}</option>
+        {% endfor %}
+      </select>
+      <button class="pf-btn pf-btn--primary" type="button" style="padding:6px 12px;font-size:12px"
+              data-mid="{{ m.id }}" data-nombre="{{ m.nombre }}"
+              onclick="vincular(this)">Vincular</button>
+    </div>
+  </div>
+  {% endif %}
   {% endfor %}
 </div>
 {% endif %}
@@ -439,7 +462,7 @@
     <div class="pf-grow">
       <div class="pf-jug__n" style="color:var(--text-sec)">{{ m.nombre }}</div>
       <div class="pf-jug__s">
-        {% if m.vinculado_a %}Vinculado a una cuenta{% else %}Archivado{% endif %}
+        {% if m.vinculado_a %}Vinculado a {{ m._cuenta or 'una cuenta' }}{% else %}Archivado{% endif %}
         {%- if m._evals %} · {{ m._evals }} evaluación{{ '' if m._evals == 1 else 'es' }}{% endif %}
       </div>
     </div>
@@ -593,6 +616,34 @@ function archivar(mid, nombre) {
   PF.api('/api/manual/' + mid, {}, 'DELETE')
     .then(() => location.reload())
     .catch(e => PF.toast(e.message, 'error'));
+}
+
+function abrirVincular(boton, mid) {
+  var caja = document.getElementById('vin-' + mid);
+  caja.hidden = !caja.hidden;
+  boton.setAttribute('aria-expanded', String(!caja.hidden));
+}
+
+// El nombre llega por data-* y no metido en el onclick: un apostrofe
+// («D'Angelo») cerraba la cadena de JavaScript y el boton dejaba de funcionar.
+function vincular(boton) {
+  var mid = boton.dataset.mid, nombre = boton.dataset.nombre;
+  var sel = document.getElementById('vin-sel-' + mid);
+  if (!sel.value) { PF.toast('Elige la cuenta del jugador.', 'error'); return; }
+  var cuenta = sel.options[sel.selectedIndex].text.trim();
+  if (!confirm('¿Vincular la ficha de ' + nombre + ' con la cuenta ' + cuenta + '?\n\n' +
+               'Todo lo anotado en la ficha pasa a esa cuenta y la ficha deja de ' +
+               'aparecer en la plantilla. No se puede deshacer desde aquí.')) return;
+  boton.disabled = true;
+  PF.api('/api/manual/' + mid + '/vincular', {player_id: sel.value})
+    .then(function (j) {
+      PF.toast(j.mensaje, 'success');
+      setTimeout(function () { location.reload(); }, 1600);
+    })
+    .catch(function (e) {
+      PF.toast(e.message, 'error');
+      boton.disabled = false;
+    });
 }
 
 function restaurar(mid) {

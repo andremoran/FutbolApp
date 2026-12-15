@@ -68,7 +68,15 @@
       <div class="pf-grow">
         <label class="pf-label" for="p-pos">Posición</label>
         <select class="pf-select" id="p-pos">
-          {% for p in ['', 'portero', 'defensa', 'lateral', 'medio', 'extremo', 'delantero'] %}
+          {#- Si el entrenador le puso una posicion del alta a mano o de la
+              ficha («Pivote», «Lateral derecho»), no esta en esta lista corta:
+              sin esta opcion el selector salia en «Sin asignar» y al pulsar
+              Guardar —aunque fuera para cambiar el dorsal— se la borraba. #}
+          {% set cortas = ['', 'portero', 'defensa', 'lateral', 'medio', 'extremo', 'delantero'] %}
+          {% if perfil.posicion and perfil.posicion not in cortas %}
+          <option value="{{ perfil.posicion }}" selected>{{ perfil.posicion }}</option>
+          {% endif %}
+          {% for p in cortas %}
           <option value="{{ p }}" {{ 'selected' if perfil.posicion == p }}>
             {{ p|capitalize if p else 'Sin asignar' }}
           </option>

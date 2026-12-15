@@ -221,7 +221,15 @@
     <div class="pf-grow">
       <label class="pf-label" for="j-pos">Posición</label>
       <select class="pf-select" id="j-pos">
-        {% for p in ['', 'portero', 'defensa', 'lateral', 'medio', 'extremo', 'delantero'] %}
+        {#- Una posicion detallada («Pivote», la del alta a mano que pasa a la
+            cuenta al vincular) no esta en la lista corta: sin esta opcion el
+            selector salia vacio y «Guardar ficha» se la borraba. Mismo arreglo
+            que en perfil.html. #}
+        {% set cortas = ['', 'portero', 'defensa', 'lateral', 'medio', 'extremo', 'delantero'] %}
+        {% if perfil.posicion and perfil.posicion not in cortas %}
+        <option value="{{ perfil.posicion }}" selected>{{ perfil.posicion }}</option>
+        {% endif %}
+        {% for p in cortas %}
         <option value="{{ p }}" {{ 'selected' if perfil.posicion == p }}>
           {{ p|capitalize if p else 'Sin asignar' }}
         </option>

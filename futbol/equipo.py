@@ -154,6 +154,16 @@ def c_manuales():
         if not editando:
             abort(404)
 
+    #  Las cuentas a las que se puede enchufar una ficha: las de la plantilla
+    #  que todavía no tienen ninguna. Sin esta lista el endpoint de vincular
+    #  existía pero ninguna pantalla lo llamaba.
+    con_cuenta = db.jugadores_del_entrenador(uid)
+    nombres = {str(j['id']): j.get('name') or 'Sin nombre' for j in con_cuenta}
+    usadas = {str(m['vinculado_a']) for m in lista if m.get('vinculado_a')}
+    for m in lista:
+        if m.get('vinculado_a'):
+            m['_cuenta'] = nombres.get(str(m['vinculado_a']))
+
     return render_template('c_manuales.html',
                            tab_activa='equipo', hide_tabbar=True,
                            editando=editando,
@@ -162,7 +172,8 @@ def c_manuales():
                            posiciones=POSICIONES,
                            aptitudes=db.APTITUDES,
                            niveles_fatiga=db.NIVELES_FATIGA,
-                           n_plantilla=len(db.jugadores_del_entrenador(uid)))
+                           cuentas_libres=[j for j in con_cuenta if str(j['id']) not in usadas],
+                           n_plantilla=len(con_cuenta))
 
 
 #  Topes de cada campo médico. Las fechas y los números se validan aparte:
@@ -378,10 +389,100 @@ def api_manual_restaurar(mid):
     return jsonify({'ok': True, 'mensaje': 'Jugador de vuelta en la plantilla.'})
 
 
+#  TODO lo que cuelga de una ficha manual, con la clave que la hace única por
+#  jugador. Antes solo se traspasaban las evaluaciones: el Perfil Dinámico, su
+#  histórico, la asistencia, los partidos y la ficha médica se quedaban en la
+#  ficha, que además se desactivaba — así que vincular le BORRABA de la vista
+#  al jugador todo lo que el entrenador había anotado.
+#
+#  La clave dice cuándo la cuenta ya tiene «lo mismo»: `()` = una fila por
+#  jugador, ('semana',) = una por semana, None = sin límite. Si la cuenta ya
+#  tiene esa fila, la de la ficha NO se mueve (los índices únicos lo
+#  rechazarían) ni se borra: se queda en la ficha y se cuenta como conflicto.
+#  Si se añade una tabla con `manual_player_id`, va aquí.
+_TRASPASO = (
+    ('fut_attributes',        ()),
+    ('fut_attribute_history', ('semana',)),
+    ('fut_player_alerts',     None),
+    ('fut_eval_results',      None),
+    ('fut_attendance',        ('event_id',)),
+    ('fut_match_stats',       ('match_id',)),
+    ('fut_medical',           ()),
+    ('fut_injuries',          None),
+    ('fut_player_photos',     ()),
+    ('fut_ia_analisis',       ('periodo',)),
+)
+
+
+def _filas_estricto(tabla, **filtro):
+    """Como `db.rows`, pero un fallo de red LANZA en vez de devolver [].
+
+    Aquí el silencio de `db.rows` sería grave: «no pude leer la ficha» se
+    leería como «la ficha está vacía», se marcaría vinculada e inactiva, y todo
+    lo anotado quedaría colgando de una ficha que ya no se ve.
+    """
+    sel = db.sb().table(tabla).select('*')
+    for k, v in filtro.items():
+        sel = sel.eq(k, v)
+    try:
+        return sel.execute().data or []
+    except Exception as e:
+        raise db.ErrorDeLectura('%s: %s' % (tabla, e)) from e
+
+
+def traspasar_ficha(mid, pid):
+    """Pasa a la cuenta `pid` todo lo de la ficha manual `mid`, sin cambiar un
+    solo valor: solo cambia de dueño. Devuelve (movidas, conflictos) por tabla."""
+    movidas, conflictos = {}, {}
+    for tabla, clave in _TRASPASO:
+        filas = _filas_estricto(tabla, manual_player_id=mid)
+        if not filas:
+            continue
+        ocupadas = set()
+        if clave is not None:
+            ocupadas = {tuple(str(f.get(c)) for c in clave)
+                        for f in _filas_estricto(tabla, player_id=pid)}
+        for f in filas:
+            if clave is not None and tuple(str(f.get(c)) for c in clave) in ocupadas:
+                conflictos[tabla] = conflictos.get(tabla, 0) + 1
+                continue
+            db.update(tabla, {'player_id': pid, 'manual_player_id': None},
+                      'traspasar ' + tabla, id=f['id'], obligatorio=True)
+            movidas[tabla] = movidas.get(tabla, 0) + 1
+    return movidas, conflictos
+
+
+def _ficha_a_perfil(manual, pid, uid):
+    """Dorsal, posición y pie de la ficha, solo donde la cuenta los tiene vacíos:
+    lo que el jugador escribió en su perfil manda sobre lo apuntado a mano."""
+    perfil = db.one('fut_player_profile', 'perfil vincular', user_id=pid) or {}
+    datos = {}
+    for campo in ('dorsal', 'posicion', 'pie_habil'):
+        valor = manual.get(campo)
+        if valor not in (None, '') and perfil.get(campo) in (None, ''):
+            datos[campo] = valor.lower() if campo == 'pie_habil' else valor
+    if datos:
+        datos['actualizado'] = _ahora()
+        db._upsert_dueno('fut_player_profile', {'user_id': pid}, datos, 'perfil vincular')
+    if manual.get('dorsal') is not None:
+        v = db.one('fut_plantilla', 'vinculo dorsal', player_id=pid, coach_id=uid)
+        if v and v.get('dorsal') is None:
+            db.update('fut_plantilla', {'dorsal': manual['dorsal']}, 'dorsal vincular', id=v['id'])
+
+
+_NOMBRES_TRASPASO = {
+    'fut_attributes': 'perfil dinámico', 'fut_attribute_history': 'semana(s) de histórico',
+    'fut_player_alerts': 'alerta(s)', 'fut_eval_results': 'evaluación(es)',
+    'fut_attendance': 'asistencia(s)', 'fut_match_stats': 'partido(s)',
+    'fut_medical': 'ficha médica', 'fut_injuries': 'lesión(es)',
+    'fut_player_photos': 'foto', 'fut_ia_analisis': 'análisis de IA',
+}
+
+
 @bp.route('/api/manual/<mid>/vincular', methods=['POST'])
 @login_required
 def api_manual_vincular(mid):
-    """Enchufa la ficha manual a una cuenta que acaba de registrarse."""
+    """Enchufa la ficha manual a una cuenta que ya está en la plantilla."""
     error = _guardia_coach()
     if error:
         return error
@@ -393,22 +494,32 @@ def api_manual_vincular(mid):
     manual = db.one('fut_manual_players', 'manual', id=mid, coach_id=uid)
     if not manual:
         return jsonify({'error': 'Ese jugador no es de tu equipo.'}), 404
+    if manual.get('vinculado_a'):
+        return jsonify({'error': 'Esa ficha ya está vinculada a una cuenta.'}), 400
     if not any(str(j['id']) == str(pid) for j in db.jugadores_del_entrenador(uid)):
         return jsonify({'error': 'Esa cuenta no está en tu plantilla.'}), 403
+    #  Dos fichas en la misma cuenta mezclarían a dos chicos distintos.
+    if db.one('fut_manual_players', 'cuenta ya usada', vinculado_a=pid):
+        return jsonify({'error': 'Esa cuenta ya tiene otra ficha vinculada.'}), 400
 
-    # Las evaluaciones pasan a la cuenta: es lo que hace que valga la pena
-    # haberlo apuntado a mano durante meses.
-    n = 0
-    for r in (db.rows('fut_eval_results', 'evals manual',
-                      coach_id=uid, manual_player_id=mid) or []):
-        db.update('fut_eval_results',
-                  {'player_id': pid, 'manual_player_id': None}, 'traspasar', id=r['id'], obligatorio=True)
-        n += 1
+    movidas, conflictos = traspasar_ficha(mid, pid)
+    _ficha_a_perfil(manual, pid, uid)
 
+    #  Al final, y solo si todo lo anterior salió: si un traspaso falla a medias
+    #  la ficha sigue activa y se puede volver a pulsar sin perder nada.
     db.update('fut_manual_players', {'vinculado_a': pid, 'activo': False},
               'vincular', id=mid, obligatorio=True)
-    return jsonify({'ok': True,
-                    'mensaje': f'Vinculado. Se traspasaron {n} evaluación(es).'})
+
+    partes = [f'{n} {_NOMBRES_TRASPASO[t]}' if t not in ('fut_attributes', 'fut_medical',
+                                                          'fut_player_photos')
+              else _NOMBRES_TRASPASO[t] for t, n in movidas.items()]
+    mensaje = 'Vinculado. ' + ('Pasó a su cuenta: ' + ', '.join(partes) + '.'
+                               if partes else 'La ficha no tenía datos que pasar.')
+    if conflictos:
+        mensaje += (f' {sum(conflictos.values())} dato(s) se quedaron en la ficha '
+                    'porque la cuenta ya tenía uno de la misma fecha.')
+    return jsonify({'ok': True, 'mensaje': mensaje,
+                    'movidas': movidas, 'conflictos': conflictos})
 
 
 # ═══════════════════════ SOLICITUDES DE INGRESO ═══════════════════════
