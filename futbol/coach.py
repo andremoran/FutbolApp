@@ -19,7 +19,7 @@ from flask_login import login_required, current_user
 
 import roles
 
-from . import bp, db
+from . import bp, charla, db
 
 logger = logging.getLogger(__name__)
 
@@ -1235,7 +1235,9 @@ def c_pizarra(jid=None):
                            tab_activa='tactica',
                            hide_tabbar=True,       # la barra taparía la caja de herramientas
                            jugada=jugada, partido=partido, plantilla=plantilla,
-                           evento=evento)
+                           evento=evento,
+                           archivos=charla.direcciones(db.equipo_id(current_user.id),
+                                                       jugada.get('datos')) if jugada else {})
 
 
 # ═══════════════════════ 5. IA ═══════════════════════

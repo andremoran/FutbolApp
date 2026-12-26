@@ -16,7 +16,7 @@ from flask_login import login_required, current_user
 
 import roles
 
-from . import bp, db
+from . import bp, charla, db
 from .ia import responder_ia
 
 logger = logging.getLogger(__name__)
@@ -733,12 +733,15 @@ def api_jugada_guardar():
         'carpeta': carpeta if carpeta in CARPETAS else 'Jugada',
         'datos': d.get('datos') or {},
     }
+    if datos['datos'].get('charla'):
+        datos['datos']['charla'] = charla.limpiar_lista(uid, datos['datos']['charla'])
     jid = d.get('id')
     if jid:
         # Sin tocar el dueño: se filtraba por el equipo pero se reescribía el
         # `coach_id` con el del asistente, y la jugada desaparecía de la lista.
         if not db.update('fut_tactical_plays', datos, 'jugada up', id=jid, coach_id=uid):
             return jsonify({'error': 'Esa jugada no es de tu equipo o ya no existe.'}), 404
+        charla.barrer(uid)
         return jsonify({'ok': True, 'id': jid})
 
     datos['coach_id'] = uid
@@ -747,6 +750,23 @@ def api_jugada_guardar():
     if not fila:
         return jsonify({'error': 'No se pudo guardar la jugada.'}), 500
     return jsonify({'ok': True, 'id': fila['id']})
+
+
+@bp.route('/api/charla/subir', methods=['POST'])
+@api
+def api_charla_subir():
+    """Permiso para subir una foto o un video de la charla. Ver charla.py."""
+    if not es_coach():
+        return jsonify({'error': 'Solo el entrenador prepara la charla.'}), 403
+    cerrado = _sin_pro('tactica')
+    if cerrado:
+        return cerrado
+    d = body()
+    if d.get('tipo') not in charla.TIPOS:
+        return jsonify({'error': 'Ese tipo de archivo no se puede usar. Prueba con una foto o un video MP4.'}), 400
+    if not isinstance(d.get('tamano'), int) or not 0 < d['tamano'] <= charla.MAXIMO:
+        return jsonify({'error': 'El archivo pesa demasiado: el máximo son 50 MB.'}), 400
+    return jsonify(charla.permiso_de_subida(db.equipo_id(current_user.id), d['tipo']))
 
 
 @bp.route('/api/evento/<eid>/jugada', methods=['POST'])
@@ -828,6 +848,7 @@ def api_jugada_borrar(jid):
         return jsonify({'error': 'Esa jugada no es de tu equipo.'}), 404
 
     db.delete('fut_tactical_plays', 'jugada del', id=jid, coach_id=uid, obligatorio=True)
+    charla.barrer(uid)
     return jsonify({'ok': True, 'mensaje': 'Jugada borrada.'})
 
 

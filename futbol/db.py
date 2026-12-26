@@ -535,6 +535,15 @@ def racha_actual(player_id):
 
 
 # ─── Agenda ──────────────────────────────────────────────────────────────────
+def sin_charla(datos):
+    """La jugada sin lo que el entrenador preparó para motivar.
+
+    Al jugador se le enseña el día del partido, no antes: ni en la pantalla ni
+    en el código de la página.
+    """
+    return {k: v for k, v in (datos or {}).items() if k not in ('charla', 'frase')}
+
+
 def jugadas_de_eventos(event_ids):
     """Las jugadas colgadas de unos eventos, ya con su ficha.
 
@@ -568,6 +577,8 @@ def jugadas_de_eventos(event_ids):
         #  Se copia: la misma jugada puede colgar de dos eventos con notas
         #  distintas, y compartir el diccionario mezclaría las dos.
         fila = dict(ficha)
+        #  Esto lo pinta también la agenda del jugador.
+        fila['datos'] = sin_charla(ficha.get('datos'))
         fila['_enlace'] = e['id']
         fila['_nota'] = e.get('nota') or ''
         salida.setdefault(e['event_id'], []).append(fila)

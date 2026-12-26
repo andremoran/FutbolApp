@@ -459,6 +459,7 @@ def p_jugada(jid):
     if not jugada:
         abort(404)
     jugada['_fecha'] = db.parse_fecha(jugada.get('creado'))
+    jugada['datos'] = db.sin_charla(jugada.get('datos'))
     return render_template('p_jugada.html',
                            tab_activa='', hide_tabbar=True,
                            jugada=jugada, entrenador=coach,

@@ -82,22 +82,45 @@
   .pz-charla__b.on { background: #fde047; color: #1f2937; }
   .pz-charla__b:disabled { opacity: .4; }
 
-  /* ── La frase, en grande ─────────────────────────────────────────────── */
+  /* ── Frases, fotos y videos, en grande ───────────────────────────────── */
   .pz-frase, .pz-frases { position: absolute; inset: 0; z-index: 2; background: #0b2e1a; color: #fff;
         padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
   .pz-frase[hidden], .pz-frases[hidden] { display: none; }
-  .pz-frase { display: grid; place-items: center; border: none; width: 100%; cursor: pointer;
-              font-family: inherit; overflow: hidden;
+  .pz-frase { display: flex; flex-direction: column; gap: 10px; overflow: hidden;
               background: radial-gradient(circle at 50% 40%, #047857, #0b2e1a 75%); }
-  .pz-frase span { max-width: 100%; font-weight: 900; line-height: 1.08; letter-spacing: -.02em;
+  .pz-frase.es-foto { background: #000; padding-left: 8px; padding-right: 8px; }
+  .pz-frase__caja { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden;
+                    grid-template: minmax(0, 1fr) / minmax(0, 1fr); cursor: pointer; }
+  .pz-frase__caja img, .pz-frase__caja video { width: 100%; height: 100%; object-fit: contain; }
+  .pz-frase__caja .pz-frase__fallo { font-size: 16px; font-weight: 600; text-transform: none; }
+  .pz-frase__pie { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .pz-frase__n { min-width: 56px; text-align: center; font-size: 14px; font-weight: 700; }
+  .pz-frase__caja span { max-width: 100%; font-weight: 900; line-height: 1.08; letter-spacing: -.02em;
                    text-align: center; text-transform: uppercase; text-wrap: balance; }
   .pz-frases { overflow-y: auto; }
+  .pz-frases [hidden] { display: none; }
   .pz-frases__caja { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
   .pz-frases__t { font-size: 20px; font-weight: 800; margin: 0; }
+  .pz-frases__s { font-size: 13px; font-weight: 700; margin: 8px 0 0; opacity: .8; }
+  .pz-frases__nota { font-size: 13px; margin: 0; opacity: .8; }
+  .pz-cosa { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,.12);
+             border-radius: var(--r-md); }
+  .pz-cosa__ver { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+                  border: none; background: none; color: #fff; font: inherit; font-size: 16px;
+                  font-weight: 700; text-align: left; cursor: pointer; }
+  .pz-cosa__ver:disabled { opacity: .7; }
+  .pz-cosa__ver span { min-width: 0; overflow-wrap: anywhere; }
+  .pz-cosa__mini { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: cover;
+                   display: grid; place-items: center; background: rgba(0,0,0,.3); }
+  .pz-cosa__b { flex: none; width: 44px; height: 48px; display: grid; place-items: center; border: none;
+                background: none; color: #fff; cursor: pointer; }
+  .pz-cosa__b:disabled { opacity: .25; }
   .pz-frases__op { padding: 14px 16px; border: none; border-radius: var(--r-md); text-align: left;
                    background: rgba(255,255,255,.12); color: #fff; font: inherit; font-size: 16px;
                    font-weight: 700; cursor: pointer; }
-  @media (max-width: 480px) { .pz-charla__b .pz-corto { display: none; } }
+  @media (max-width: 480px) { .pz-charla__b .pz-corto { display: none; }
+                              .is-charla .pz-charla { gap: 6px; }
+                              .pz-charla > .pz-charla__b { padding: 11px 10px; } }
 
   .pz-jug { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px;
             border: none; background: none; text-align: left; cursor: pointer;
@@ -196,27 +219,50 @@
         <i data-ico="refresh-cw" class="pf-ico--xs"></i>
       </button>
       <button class="pz-charla__b" type="button" id="pz-ch-frase">
-        <i data-ico="zap" class="pf-ico--xs"></i> Frase
+        <i data-ico="zap" class="pf-ico--xs"></i> Motivar
       </button>
       <button class="pz-charla__b" type="button" id="pz-ch-salir">
         <i data-ico="x" class="pf-ico--xs"></i> Salir
       </button>
     </div>
 
-    {# Elegir la frase, y la frase ocupándolo todo. Un toque la quita. #}
+    {# Lo que se prepara —frases, fotos y videos, en orden— y, debajo, cada cosa
+       ocupándolo todo. Un toque pasa a la siguiente. #}
     <div class="pz-frases" id="pz-frases" hidden>
       <div class="pz-frases__caja">
-        <h2 class="pz-frases__t">¿Qué les quieres decir?</h2>
-        <input class="pf-input" id="pz-frase-texto" maxlength="80" style="font-size:16px"
-               placeholder="Escribe tu frase" aria-label="Tu frase">
-        <div class="pf-row" style="gap:8px">
-          <button class="pf-btn pf-btn--primary pf-grow" type="button" id="pz-frase-mostrar">Mostrar en grande</button>
+        <div class="pf-row" style="gap:8px;justify-content:space-between">
+          <h2 class="pz-frases__t">Para motivar al equipo</h2>
           <button class="pz-charla__b" type="button" id="pz-frase-volver">Volver</button>
         </div>
+        <div id="pz-cosas" style="display:contents"></div>
+        <button class="pf-btn pf-btn--primary" type="button" id="pz-frase-mostrar">
+          <i data-ico="maximize" class="pf-ico--sm"></i> Mostrar en grande
+        </button>
+        <div class="pf-row" style="gap:8px">
+          <input class="pf-input pf-grow" id="pz-frase-texto" maxlength="80" style="font-size:16px;min-width:0"
+                 placeholder="Escribe una frase" aria-label="Escribe una frase">
+          <button class="pz-charla__b" type="button" id="pz-frase-anadir">
+            <i data-ico="plus" class="pf-ico--xs"></i> Añadir
+          </button>
+        </div>
+        <button class="pz-charla__b" type="button" id="pz-archivo-elegir" style="justify-content:center;padding:14px">
+          <i data-ico="camera" class="pf-ico--xs"></i> Añadir fotos o videos
+        </button>
+        <input type="file" id="pz-archivo" accept="image/*,video/*" multiple hidden>
+        <p class="pz-frases__nota">Se queda con el plan cuando tocas Guardar. Videos de hasta 50 MB.</p>
+        <p class="pz-frases__s" id="pz-ideas-t">Ideas: toca una para añadirla</p>
         <div id="pz-frase-lista" style="display:contents"></div>
       </div>
     </div>
-    <button class="pz-frase" type="button" id="pz-frase" aria-live="polite" hidden><span></span></button>
+    <div class="pz-frase" id="pz-frase" hidden>
+      <div class="pz-frase__caja" id="pz-frase-caja" aria-live="polite"></div>
+      <div class="pz-frase__pie">
+        <button class="pz-charla__b" type="button" id="pz-frase-ant" aria-label="Anterior"><i data-ico="chevron-left" class="pf-ico--sm"></i></button>
+        <span class="pz-frase__n" id="pz-frase-n"></span>
+        <button class="pz-charla__b" type="button" id="pz-frase-sig" aria-label="Siguiente"><i data-ico="chevron-right" class="pf-ico--sm"></i></button>
+        <button class="pz-charla__b" type="button" id="pz-frase-cerrar"><i data-ico="x" class="pf-ico--xs"></i> Cerrar</button>
+      </div>
+    </div>
   </div>
 
   {# ══════════ ANIMACIÓN — pegada al campo, sin bajar ══════════ #}
@@ -675,22 +721,212 @@
   }
 
   // ── Pantalla completa ───────────────────────────────────────────────────
-  /*  La frase no vive en la pizarra: es de la charla. Se guarda con el plan
-      —así se prepara en casa— pero NO se deshace al salir, al revés que las
-      rayas: quien la escribe en el vestuario la quiere tener el domingo.  */
-  var FRASES = ['Hoy se gana juntos', 'Nadie corre solo', 'Creemos en nosotros',
-                'Cada balón es el último', 'Cabeza fría, corazón caliente',
-                'Jueguen sin miedo', 'Disfruten el partido', '¡Vamos, equipo!'];
-  $('pz-frase-texto').value = String(GUARDADO.frase || '');
+  /*  Lo de motivar no vive en la pizarra: es de la charla. Se guarda con el
+      plan —así se prepara en casa— pero NO se deshace al salir, al revés que
+      las rayas: quien lo escribe en el vestuario lo quiere tener el domingo.
 
+      COSAS es la lista, en el orden en que se enseñan. Cada una es una frase o
+      un archivo; `url` y `subiendo` son solo de esta pantalla y no se guardan. */
+  var IDEAS = ['Hoy se gana juntos', 'Nadie corre solo', 'Creemos en nosotros',
+               'Cada balón es el último', 'Cabeza fría, corazón caliente',
+               'Jueguen sin miedo', 'Disfruten el partido', '¡Vamos, equipo!'];
+  var ARCHIVOS = {{ (archivos or {})|tojson }};
+  var MAX_COSAS = 20, MAX_MB = 50;
+  var COSAS = (GUARDADO.charla || []).map(function (c) {
+    return { t: c.t, texto: c.texto, ruta: c.ruta, nombre: c.nombre, url: ARCHIVOS[c.ruta] || '' };
+  });
+  //  Los planes de antes tenían una sola frase, suelta.
+  if (!COSAS.length && GUARDADO.frase) { COSAS.push({ t: 'texto', texto: String(GUARDADO.frase) }); }
+  var VIENDO = 0;
+  function listas() { return COSAS.filter(function (c) { return !c.subiendo; }); }
+
+  function icono(nombre) {
+    var i = document.createElement('i');
+    i.setAttribute('data-ico', nombre); i.className = 'pf-ico--sm';
+    return i;
+  }
+  function pintarCosas() {
+    var caja = $('pz-cosas');
+    caja.innerHTML = '';
+    COSAS.forEach(function (c, i) {
+      var fila = document.createElement('div'); fila.className = 'pz-cosa';
+      var ver_ = document.createElement('button');
+      ver_.type = 'button'; ver_.className = 'pz-cosa__ver'; ver_.disabled = !!c.subiendo;
+      if (c.t !== 'texto') {
+        var mini;
+        if (c.t === 'imagen' && c.url) {
+          mini = document.createElement('img'); mini.src = c.url; mini.alt = '';
+        } else {
+          mini = document.createElement('span'); mini.appendChild(icono(c.t === 'video' ? 'video' : 'camera'));
+        }
+        mini.className = 'pz-cosa__mini';
+        ver_.appendChild(mini);
+      }
+      var t = document.createElement('span');
+      t.textContent = c.subiendo ? 'Subiendo… ' + (c.avance || 0) + ' %'
+                                 : c.t === 'texto' ? c.texto : (c.nombre || (c.t === 'video' ? 'Video' : 'Foto'));
+      c.letrero = t;
+      ver_.appendChild(t);
+      ver_.addEventListener('click', function () { ver(listas().indexOf(c)); });
+      fila.appendChild(ver_);
+
+      var sube = document.createElement('button');
+      sube.type = 'button'; sube.className = 'pz-cosa__b'; sube.disabled = i === 0;
+      sube.setAttribute('aria-label', 'Mostrar antes');
+      sube.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+                       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+      sube.addEventListener('click', function () {
+        var k = COSAS.indexOf(c);
+        COSAS.splice(k - 1, 0, COSAS.splice(k, 1)[0]);
+        sinGuardar = true; pintarCosas();
+      });
+      fila.appendChild(sube);
+
+      var quita = document.createElement('button');
+      quita.type = 'button'; quita.className = 'pz-cosa__b';
+      quita.setAttribute('aria-label', 'Quitar');
+      quita.appendChild(icono('trash-2'));
+      quita.addEventListener('click', function () { quitarCosa(c); });
+      fila.appendChild(quita);
+      caja.appendChild(fila);
+    });
+    $('pz-frase-mostrar').hidden = !COSAS.length;
+
+    var ideas = $('pz-frase-lista');
+    ideas.innerHTML = '';
+    var libres = IDEAS.filter(function (f) { return !COSAS.some(function (c) { return c.texto === f; }); });
+    $('pz-ideas-t').hidden = !libres.length;
+    libres.forEach(function (f) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'pz-frases__op'; b.textContent = f;
+      b.addEventListener('click', function () { anadirFrase(f); });
+      ideas.appendChild(b);
+    });
+    if (window.PF && PF.icons) { PF.icons($('pz-frases')); }
+  }
+  function cabe() {
+    if (COSAS.length < MAX_COSAS) { return true; }
+    PF.toast('Máximo ' + MAX_COSAS + ' por charla. Quita alguna primero.', 'error');
+    return false;
+  }
+  function anadirFrase(texto) {
+    texto = texto.trim();
+    if (!texto) { $('pz-frase-texto').focus(); return; }
+    if (COSAS.some(function (c) { return c.texto === texto; })) { PF.toast('Esa frase ya está en la lista.'); return; }
+    if (!cabe()) { return; }
+    COSAS.push({ t: 'texto', texto: texto });
+    sinGuardar = true;
+    pintarCosas();
+  }
+  function escrita() { anadirFrase($('pz-frase-texto').value); $('pz-frase-texto').value = ''; }
+  //  Quien escribe y toca «Mostrar» o «Volver» sin pasar por «Añadir» da la
+  //  frase por puesta: no se le tira.
+  function pendiente() { if ($('pz-frase-texto').value.trim()) { escrita(); } }
+  function quitarCosa(c) {
+    var k = COSAS.indexOf(c);
+    if (k < 0) { return; }
+    COSAS.splice(k, 1);
+    if (c.envio) { c.envio.abort(); }
+    if (/^blob:/.test(c.url || '')) { URL.revokeObjectURL(c.url); }
+    sinGuardar = true;
+    pintarCosas();
+  }
+
+  // ── Fotos y videos ──────────────────────────────────────────────────────
+  //  La foto se encoge aquí: una de móvil pesa cinco megas y la pantalla no
+  //  enseña más de 1920. De paso se va la ubicación que lleva dentro.
+  function encoger(archivo) {
+    return new Promise(function (bien, mal) {
+      var url = URL.createObjectURL(archivo), img = new Image();
+      img.onload = function () {
+        var f = Math.min(1, 1920 / Math.max(img.naturalWidth, img.naturalHeight));
+        var l = document.createElement('canvas');
+        l.width = Math.max(1, Math.round(img.naturalWidth * f));
+        l.height = Math.max(1, Math.round(img.naturalHeight * f));
+        var x = l.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, l.width, l.height);     // un escudo sin fondo, sobre blanco
+        x.drawImage(img, 0, 0, l.width, l.height);
+        URL.revokeObjectURL(url);
+        l.toBlob(function (b) { b ? bien(b) : mal(new Error('No se pudo leer esa foto.')); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); mal(new Error('No se pudo leer esa foto.')); };
+      img.src = url;
+    });
+  }
+  //  Mejor saber ahora que un video no se ve, y no delante del equipo.
+  function comprobarVideo(archivo) {
+    if (archivo.size > MAX_MB * 1024 * 1024) {
+      return Promise.reject(new Error('Ese video pesa ' + Math.ceil(archivo.size / 1048576) + ' MB y el máximo son ' +
+                                      MAX_MB + '. Recórtalo y prueba otra vez.'));
+    }
+    return new Promise(function (bien, mal) {
+      var url = URL.createObjectURL(archivo), v = document.createElement('video'), reloj;
+      function fin(vale) {
+        clearTimeout(reloj);
+        v.onloadedmetadata = v.onerror = null; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url);
+        if (vale) { bien(archivo); }
+        else { mal(new Error('Este aparato no puede reproducir ese video. Prueba con uno MP4.')); }
+      }
+      v.preload = 'metadata'; v.muted = true;
+      v.onloadedmetadata = function () { fin(v.videoWidth > 0); };
+      v.onerror = function () { fin(false); };
+      reloj = setTimeout(function () { fin(true); }, 8000);      // sin respuesta no es un «no»
+      v.src = url;
+    });
+  }
+  function enviar(c, cuerpo, permiso) {
+    return new Promise(function (bien, mal) {
+      var x = c.envio = new XMLHttpRequest();
+      x.open('PUT', permiso.url);
+      x.setRequestHeader('Content-Type', cuerpo.type);
+      x.upload.onprogress = function (ev) {
+        c.avance = ev.lengthComputable ? Math.round(ev.loaded / ev.total * 100) : 0;
+        if (c.letrero) { c.letrero.textContent = 'Subiendo… ' + c.avance + ' %'; }
+      };
+      x.onload = function () {
+        x.status < 300 ? bien() : mal(new Error('No se pudo subir el archivo. Inténtalo otra vez.'));
+      };
+      x.onerror = function () { mal(new Error('Se cortó la conexión al subir. Inténtalo otra vez.')); };
+      x.send(cuerpo);
+    });
+  }
+  function anadirArchivo(archivo) {
+    var video = /^video\//.test(archivo.type);
+    if (!video && !/^image\//.test(archivo.type)) {
+      PF.toast('Solo fotos o videos.', 'error'); return Promise.resolve();
+    }
+    if (!cabe()) { return Promise.resolve(); }
+    var c = { t: video ? 'video' : 'imagen', nombre: archivo.name.replace(/\.[^.]+$/, '').slice(0, 80), subiendo: true };
+    COSAS.push(c);
+    sinGuardar = true;
+    pintarCosas();
+    return (video ? comprobarVideo(archivo) : encoger(archivo)).then(function (cuerpo) {
+      return PF.api('{{ url_for("futbol.api_charla_subir") }}', { tipo: cuerpo.type, tamano: cuerpo.size })
+        .then(function (permiso) {
+          if (COSAS.indexOf(c) < 0) { return; }       // la quitó mientras tanto
+          return enviar(c, cuerpo, permiso).then(function () {
+            c.ruta = permiso.ruta;
+            c.url = URL.createObjectURL(cuerpo);      // ya está aquí: no se vuelve a bajar
+            c.subiendo = false; c.envio = null;
+            pintarCosas();
+          });
+        });
+    }).catch(function (e) {
+      if (COSAS.indexOf(c) < 0) { return; }
+      c.envio = null;
+      quitarCosa(c);
+      PF.toast(e.message, 'error');
+    });
+  }
+
+  // ── Enseñarlo en grande ─────────────────────────────────────────────────
   function ajustarFrase() {
-    var caja = $('pz-frase'), s = caja.firstElementChild;
-    if (caja.hidden) { return; }
-    var est = getComputedStyle(caja);
-    var w = caja.clientWidth - parseFloat(est.paddingLeft) - parseFloat(est.paddingRight);
-    var h = caja.clientHeight - parseFloat(est.paddingTop) - parseFloat(est.paddingBottom);
+    var caja = $('pz-frase-caja'), s = caja.querySelector('span:not(.pz-frase__fallo)');
+    if ($('pz-frase').hidden || !s) { return; }
+    var w = caja.clientWidth, h = caja.clientHeight;
     //  La letra más grande que quepa sin partir palabras: se busca probando,
     //  porque depende de la frase y de la pantalla a la vez.
+    s.style.overflowWrap = '';
     var min = 16, max = 400;
     while (max - min > 1) {
       var m = (min + max) >> 1;
@@ -701,33 +937,75 @@
     //  Una palabra larguísima no cabe ni en pequeño: ahí sí, que se parta.
     s.style.overflowWrap = s.scrollWidth > w ? 'anywhere' : '';
   }
-  function mostrarFrase(texto) {
-    texto = texto.trim();
-    if (!texto) { $('pz-frase-texto').focus(); return; }
-    if (texto !== (GUARDADO.frase || '')) { sinGuardar = true; }      // se guarda con el plan
-    $('pz-frase-texto').value = texto;
-    $('pz-frase-texto').blur();              // que el teclado no tape la frase
-    $('pz-frases').hidden = true;
-    $('pz-frase').firstElementChild.textContent = texto;
-    $('pz-frase').hidden = false;
-    ajustarFrase();
+  function vaciarVista() {
+    var caja = $('pz-frase-caja'), v = caja.querySelector('video');
+    if (v) { v.pause(); }                    // quitado de la página seguiría sonando
+    caja.innerHTML = '';
   }
-  function quitarFrases() { $('pz-frases').hidden = $('pz-frase').hidden = true; }
+  function ver(i) {
+    var todas = listas();
+    if (i < 0 || !todas.length) { return; }
+    if (i >= todas.length) { cerrarVista(); return; }       // después de la última se vuelve a la lista
+    VIENDO = i;
+    var c = todas[i], caja = $('pz-frase-caja'), el;
+    $('pz-frase-texto').blur();              // que el teclado no tape la frase
+    vaciarVista();
+    function fallo() {
+      caja.innerHTML = '';
+      var f = document.createElement('span');
+      f.className = 'pz-frase__fallo';
+      f.textContent = 'No se pudo cargar. Revisa la conexión y vuelve a abrir el plan.';
+      caja.appendChild(f);
+    }
+    $('pz-frase').classList.toggle('es-foto', c.t !== 'texto');
+    $('pz-frase').hidden = false;
+    $('pz-frase-n').textContent = (i + 1) + ' de ' + todas.length;
+    $('pz-frase-ant').disabled = i === 0;
+    $('pz-frase-sig').disabled = i === todas.length - 1;
+    if (c.t === 'texto') {
+      el = document.createElement('span'); el.textContent = c.texto;
+      caja.appendChild(el);
+      ajustarFrase();
+      return;
+    }
+    if (!c.url) { fallo(); return; }
+    el = document.createElement(c.t === 'video' ? 'video' : 'img');
+    el.onerror = function () { if (el.parentNode) { fallo(); } };
+    if (c.t === 'video') { el.controls = true; el.playsInline = true; el.preload = 'auto'; }
+    else { el.alt = c.nombre || 'Foto'; }
+    el.src = c.url;
+    caja.appendChild(el);
+    //  Si el navegador no deja arrancar solo, quedan los controles.
+    if (c.t === 'video') { var p = el.play(); if (p) { p.catch(function () {}); } }
+  }
+  function cerrarVista() { vaciarVista(); $('pz-frase').hidden = true; }
+  function quitarFrases() { cerrarVista(); $('pz-frases').hidden = true; }
 
-  FRASES.forEach(function (f) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'pz-frases__op'; b.textContent = f;
-    b.addEventListener('click', function () { mostrarFrase(f); });
-    $('pz-frase-lista').appendChild(b);
-  });
   $('pz-ch-frase').addEventListener('click', function () { $('pz-frases').hidden = false; });
-  $('pz-frase-mostrar').addEventListener('click', function () { mostrarFrase($('pz-frase-texto').value); });
-  $('pz-frase-texto').addEventListener('keydown', function (ev) {
-    if (ev.key === 'Enter') { mostrarFrase(this.value); }
+  $('pz-frase-mostrar').addEventListener('click', function () {
+    pendiente();
+    if (COSAS.every(function (c) { return c.subiendo; })) { PF.toast('Espera a que termine de subir.'); return; }
+    ver(0);
   });
-  $('pz-frase-volver').addEventListener('click', quitarFrases);
-  $('pz-frase').addEventListener('click', quitarFrases);
+  $('pz-frase-anadir').addEventListener('click', escrita);
+  $('pz-frase-texto').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { escrita(); } });
+  $('pz-archivo-elegir').addEventListener('click', function () { $('pz-archivo').click(); });
+  $('pz-archivo').addEventListener('change', function () {
+    //  De una en una: con cobertura de vestuario, cinco a la vez no acaba ninguna.
+    Array.prototype.slice.call(this.files).reduce(function (antes, f) {
+      return antes.then(function () { return anadirArchivo(f); });
+    }, Promise.resolve());
+    this.value = '';                         // elegir la misma otra vez también cuenta
+  });
+  $('pz-frase-volver').addEventListener('click', function () { pendiente(); quitarFrases(); });
+  $('pz-frase-cerrar').addEventListener('click', cerrarVista);
+  $('pz-frase-ant').addEventListener('click', function () { ver(VIENDO - 1); });
+  $('pz-frase-sig').addEventListener('click', function () { ver(VIENDO + 1); });
+  $('pz-frase-caja').addEventListener('click', function (ev) {
+    if (ev.target.tagName !== 'VIDEO') { ver(VIENDO + 1); }      // el video tiene sus controles
+  });
   window.addEventListener('resize', ajustarFrase);
+  pintarCosas();
 
   function pintarCharla() {
     $('pz-ch-lapiz').classList.toggle('on', pz.herramienta === 'lapiz');
@@ -766,12 +1044,25 @@
   });
   //  Salir con Escape o con el gesto del sistema también cierra la charla.
   document.addEventListener('fullscreenchange', function () {
-    if (document.fullscreenElement) { pz.redimensionar(); } else { cerrarCharla(); }
+    if (document.fullscreenElement) { pz.redimensionar(); return; }
+    //  Abrir la galería para elegir una foto saca de la pantalla completa en
+    //  algunos teléfonos: con la lista abierta, la charla sigue.
+    if (!$('pz-frases').hidden) { pz.redimensionar(); return; }
+    if (!$('pz-frase').hidden) { cerrarVista(); pz.redimensionar(); return; }
+    cerrarCharla();
   });
   document.addEventListener('keydown', function (ev) {
+    //  Los mandos de presentar mandan estas teclas.
+    if (!$('pz-frase').hidden && /^(ArrowRight|PageDown|ArrowLeft|PageUp)$/.test(ev.key)) {
+      ev.preventDefault();
+      ver(VIENDO + (/Right|Down/.test(ev.key) ? 1 : -1));
+      return;
+    }
     if (ev.key !== 'Escape') { return; }
-    //  Con una frase puesta, Escape quita la frase y no la charla entera.
-    if (!$('pz-frases').hidden || !$('pz-frase').hidden) { quitarFrases(); } else { cerrarCharla(); }
+    //  Con algo puesto en grande, Escape quita eso y no la charla entera.
+    if (!$('pz-frase').hidden) { cerrarVista(); }
+    else if (!$('pz-frases').hidden) { quitarFrases(); }
+    else { cerrarCharla(); }
   });
 
   // ── Animación ───────────────────────────────────────────────────────────
@@ -832,11 +1123,18 @@
 
   // ── Guardar ─────────────────────────────────────────────────────────────
   document.getElementById('pz-guardar').addEventListener('click', function () {
+    if (COSAS.some(function (c) { return c.subiendo; })) {
+      PF.toast('Espera: todavía se está subiendo un archivo de la charla.', 'error');
+      return;
+    }
     var boton = this;
     boton.disabled = true;
     var datos = pz.volcar();
-    var frase = $('pz-frase-texto').value.trim();
-    if (frase) { datos.frase = frase; }
+    if (COSAS.length) {
+      datos.charla = COSAS.map(function (c) {
+        return c.t === 'texto' ? { t: 'texto', texto: c.texto } : { t: c.t, ruta: c.ruta, nombre: c.nombre };
+      });
+    }
     PF.api('{{ url_for("futbol.api_jugada_guardar") }}', {
       id: {{ (jugada.id if jugada else None)|tojson }},
       nombre: document.getElementById('pz-nombre').value.trim() || (PARTIDO ? 'Plan de partido' : ''),
