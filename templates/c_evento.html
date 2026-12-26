@@ -199,12 +199,14 @@
     </select>
     <button class="pf-btn pf-btn--ghost" type="button" onclick="ponerJugada(this)">Añadir</button>
   </div>
-  {% elif not jugadas %}
-  <a class="pf-btn pf-btn--ghost pf-btn--block pf-mt-12"
-     href="{{ url_for('futbol.c_pizarra', modo='partido' if evento.tipo == 'partido' else none) }}">
-    <i data-ico="plus" class="pf-ico--sm"></i> Crear una en la pizarra
-  </a>
   {% endif %}
+  {# Siempre, y no solo con la biblioteca vacía: el plan de ESTE partido casi
+     nunca es uno de los que ya había. Al guardarlo se cuelga solo aquí. #}
+  <a class="pf-btn pf-btn--ghost pf-btn--block pf-mt-12"
+     href="{{ url_for('futbol.c_pizarra', modo='partido' if evento.tipo == 'partido' else none, evento=evento.id) }}">
+    <i data-ico="plus" class="pf-ico--sm"></i>
+    {{ 'Preparar el partido en la pizarra' if evento.tipo == 'partido' else 'Crear una en la pizarra' }}
+  </a>
 </div>
 
 {# ══════════ ESTADO ══════════ #}

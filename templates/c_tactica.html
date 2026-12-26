@@ -14,11 +14,6 @@
   {{ jugadas|length }} guardada{{ '' if jugadas|length == 1 else 's' }}
 </div>
 {% endblock %}
-{% block hero_actions %}
-<a class="pf-hero__btn" href="{{ url_for('futbol.c_pizarra') }}" aria-label="Nueva jugada">
-  <i data-ico="plus" class="pf-ico--sm"></i>
-</a>
-{% endblock %}
 
 {% block head %}
 <style>
@@ -166,9 +161,9 @@
   <div class="pf-empty__icon"><i data-ico="target" class="pf-ico--xxl"></i></div>
   <h2 class="pf-empty__title">Sin nada guardado todavía</h2>
   <p class="pf-empty__text">
-    Abre la pizarra y monta un rondo en dos toques, o coloca a tu equipo y
-    dibuja los movimientos. Lo que guardes queda aquí para repasarlo antes del
-    entrenamiento.
+    En <b>Partido</b> pones tu once, el rival y lo que hará cada uno. En
+    <b>Entrenamiento</b> dibujas jugadas, rondos y ruedas. Lo que guardes queda
+    aquí, y tus jugadores pueden verlo.
   </p>
 </div>
 {% endif %}

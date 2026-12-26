@@ -1216,6 +1216,13 @@ def c_pizarra(jid=None):
     else:
         partido = request.args.get('modo') == 'partido'
 
+    #  Si se viene de una sesión de la agenda, lo que se dibuje se cuelga en ella
+    #  al guardar. Uno que no es del equipo se ignora y la pizarra abre igual.
+    evento = None
+    if not jugada and request.args.get('evento'):
+        evento = db.one('fut_events', 'evento pizarra', id=request.args['evento'],
+                        coach_id=db.equipo_id(current_user.id))
+
     #  La plantilla solo se pide para el partido: son tres consultas que la
     #  pizarra de entrenamiento no usa.
     plantilla = []
@@ -1227,7 +1234,8 @@ def c_pizarra(jid=None):
     return render_template('c_pizarra.html',
                            tab_activa='tactica',
                            hide_tabbar=True,       # la barra taparía la caja de herramientas
-                           jugada=jugada, partido=partido, plantilla=plantilla)
+                           jugada=jugada, partido=partido, plantilla=plantilla,
+                           evento=evento)
 
 
 # ═══════════════════════ 5. IA ═══════════════════════

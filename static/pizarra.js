@@ -257,6 +257,7 @@
   };
 
   Pizarra.prototype.volcar = function () {
+    this.detener();
     var e = this.estado;
     var salida = {
       version: 2,
@@ -313,7 +314,8 @@
 
   Pizarra.prototype.cambiarFase = function (k) {
     var e = this.estado;
-    if (!FASES[k] || k === e.fase || this.reproduciendo) return false;
+    if (!FASES[k] || k === e.fase) return false;
+    this.detener();
     if (this._faseTocada()) { e.fases[e.fase] = copia(this._contenido()); }
 
     var f = e.fases[k];
@@ -345,8 +347,10 @@
   Pizarra.prototype.entrarCharla = function () {
     if (this.grande) return;
     this.detener();
-    this._plan = { estado: JSON.stringify(this.estado), historial: this.historial.slice(),
+    this._plan = { estado: JSON.stringify(this.estado), historial: this.historial,
                    herramienta: this.herramienta };
+    //  Vacío: deshacer en la charla llega hasta el plan y no más atrás.
+    this.historial = [];
     this.grande = true;
     this.herramienta = 'mover';
     this.redimensionar();
@@ -723,12 +727,16 @@
   };
 
   Pizarra.prototype.guardarHistorial = function () {
+    //  Todo lo que cambia el tablero pasa por aquí. Si está reproduciendo se
+    //  corta antes: si no, se guardaban las fichas a mitad de su carrera.
+    this.detener();
     this.historial.push(JSON.stringify(this.estado));
     if (this.historial.length > 40) this.historial.shift();
     if (this.op.alCambiar) this.op.alCambiar();
   };
 
   Pizarra.prototype.deshacer = function () {
+    this.detener();
     if (!this.historial.length) return false;
     this.estado = JSON.parse(this.historial.pop());
     this.redimensionar();
@@ -761,6 +769,9 @@
           //  Sin esto los números eran los que salieran y un rótulo no se
           //  podía corregir nunca. En el móvil no hay doble clic ni menú.
           self._pulsacion = setTimeout(function () {
+            //  En la charla no: la ventana del dorsal saca al navegador de la
+            //  pantalla completa delante de todo el equipo.
+            if (self.grande) return;
             self.arrastrando = null;
             self._pulsacion = null;
             e.x = self._salida.x; e.y = self._salida.y;
@@ -1181,6 +1192,7 @@
   Pizarra.prototype.capturarMomento = function () {
     this.estado.momentos = this.estado.momentos || [];
     if (this.estado.momentos.length >= 20) return false;
+    this.guardarHistorial();       // si no, deshacer lo anterior se llevaba el momento
     this.estado.momentos.push({
       elementos: this.estado.elementos.map(function (e) {
         return { id: e.id, x: e.x, y: e.y };
@@ -1202,6 +1214,7 @@
   };
 
   Pizarra.prototype.borrarMomento = function (i) {
+    this.guardarHistorial();
     this.estado.momentos.splice(i, 1);
   };
 
