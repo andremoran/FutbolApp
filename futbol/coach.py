@@ -1190,7 +1190,7 @@ def c_tactica():
     #  vacías: un filtro con cuatro pestañas que no llevan a nada es peor que
     #  no tener filtro.
     usadas = {(j.get('carpeta') or 'Jugada') for j in jugadas}
-    carpetas = [c for c in ('Jugada', 'Rondo', 'Pases', 'ABP', 'Calentamiento')
+    carpetas = [c for c in ('Partido', 'Jugada', 'Rondo', 'Pases', 'ABP', 'Calentamiento')
                 if c in usadas]
 
     return render_template('c_tactica.html',
@@ -1207,10 +1207,27 @@ def c_pizarra(jid=None):
         jugada = db.one('fut_tactical_plays', 'jugada', id=jid, coach_id=db.equipo_id(current_user.id))
         if not jugada:
             abort(404)
+
+    #  Partido o entrenamiento. En una ya guardada manda lo que ELLA es y no la
+    #  dirección: abrir un plan de partido como pizarra de entreno escondería
+    #  sus fases, y al guardar se perderían.
+    if jugada:
+        partido = (jugada.get('datos') or {}).get('modo') == 'partido'
+    else:
+        partido = request.args.get('modo') == 'partido'
+
+    #  La plantilla solo se pide para el partido: son tres consultas que la
+    #  pizarra de entrenamiento no usa.
+    plantilla = []
+    if partido:
+        plantilla = [{'id': p['id'], 'nombre': p['nombre'], 'dorsal': p['dorsal'],
+                      'posicion': p['posicion'] or '',
+                      'familia': db.familia_posicion(p['posicion'])}
+                     for p in db.plantilla_completa(db.equipo_id(current_user.id))]
     return render_template('c_pizarra.html',
                            tab_activa='tactica',
                            hide_tabbar=True,       # la barra taparía la caja de herramientas
-                           jugada=jugada)
+                           jugada=jugada, partido=partido, plantilla=plantilla)
 
 
 # ═══════════════════════ 5. IA ═══════════════════════

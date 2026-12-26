@@ -725,7 +725,7 @@ def api_jugada_guardar():
     #  La carpeta es lo que separa un rondo de una jugada de ABP en la lista.
     #  Estaba en la tabla desde el principio y no se guardaba: todas las
     #  jugadas salian juntas y sin manera de filtrarlas.
-    CARPETAS = ('Jugada', 'Rondo', 'Pases', 'ABP', 'Calentamiento')
+    CARPETAS = ('Partido', 'Jugada', 'Rondo', 'Pases', 'ABP', 'Calentamiento')
     carpeta = (d.get('carpeta') or '').strip()
     datos = {
         'nombre': nombre[:80],

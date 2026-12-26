@@ -104,6 +104,7 @@ def rutas_de(rol):
     ]
     coach_pro = coach + [
         '/coach/tactica', '/coach/tactica/pizarra',
+        '/coach/tactica/pizarra?modo=partido',
         '/coach/planes', '/coach/evaluaciones/catalogo', '/coach/evolucion',
         '/coach/medico', '/coach/evaluaciones/nueva', '/canjear',
     ]
@@ -148,7 +149,7 @@ def recorrer(rol, correo):
     ok = fallos = 0
     problemas = []
     for ruta in rutas_de(rol):
-        if ruta not in conocidas:
+        if ruta.split('?')[0] not in conocidas:
             fallos += 1
             problemas.append((ruta, 'no existe', 'la ruta no está registrada'))
             print(f'{ROJO}  ✗ {ruta:38s} NO EXISTE{FIN}')

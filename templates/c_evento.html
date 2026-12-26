@@ -201,7 +201,7 @@
   </div>
   {% elif not jugadas %}
   <a class="pf-btn pf-btn--ghost pf-btn--block pf-mt-12"
-     href="{{ url_for('futbol.c_pizarra') }}">
+     href="{{ url_for('futbol.c_pizarra', modo='partido' if evento.tipo == 'partido' else none) }}">
     <i data-ico="plus" class="pf-ico--sm"></i> Crear una en la pizarra
   </a>
   {% endif %}

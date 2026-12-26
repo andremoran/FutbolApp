@@ -24,7 +24,8 @@
 {% block hero_title %}{{ jugada.nombre }}{% endblock %}
 {% block hero_subtitle %}
 <div class="pf-hero__subtitle">
-  {% if momentos > 1 %}Animada · {{ momentos }} momentos{% else %}Esquema estático{% endif %}
+  {% if (jugada.datos or {}).modo == 'partido' %}Plan de partido
+  {% elif momentos > 1 %}Animada · {{ momentos }} momentos{% else %}Esquema estático{% endif %}
 </div>
 {% endblock %}
 {% block hero_actions %}{% endblock %}
@@ -34,6 +35,13 @@
   .pj-lienzo { max-width: 520px; margin: 0 auto; }
   .pj-cancha { display: block; margin: 0 auto; border-radius: var(--r-xl);
                box-shadow: var(--sh-md); background: #15803d; }
+  .pj-fases { display: flex; gap: 3px; max-width: 520px; margin: 0 auto 10px; padding: 3px;
+              border-radius: var(--r-md); background: var(--border-soft); }
+  .pj-fases[hidden] { display: none; }
+  .pj-fase { flex: 1; padding: 8px 2px; border: none; border-radius: 8px; background: none;
+             font-size: 12.5px; font-weight: 700; color: var(--text-sec); cursor: pointer; }
+  .pj-fase.on { background: #fff; color: var(--primary); box-shadow: var(--sh-sm); }
+  .pj-ctrl[hidden] { display: none; }
   .pj-ctrl { max-width: 520px; margin: 14px auto 0; display: flex; gap: 8px; }
 
   /* La leyenda: qué significa cada línea y cada ficha. El jugador no estuvo
@@ -50,20 +58,18 @@
 {% block content %}
 
 <div style="padding:16px 16px 0">
+  <div class="pj-fases" id="pj-fases" hidden></div>
   <div class="pj-lienzo">
     <canvas class="pj-cancha" id="pj-canvas"></canvas>
   </div>
 
-  {% if momentos > 1 %}
-  <div class="pj-ctrl">
+  {# Se enseña desde el JS: en un plan de partido cada fase puede estar animada
+     o no, y el servidor solo contaba los momentos de la primera. #}
+  <div class="pj-ctrl" id="pj-ctrl" hidden>
     <button class="pf-btn pf-btn--primary pf-grow" type="button" id="pj-play">
       <i data-ico="play" class="pf-ico--sm"></i> Reproducir la jugada
     </button>
   </div>
-  <p class="pf-center" style="font-size:12px;color:var(--text-muted);margin:10px 0 0">
-    Toca reproducir para ver el movimiento completo.
-  </p>
-  {% endif %}
 
   <div class="pj-leyenda" id="pj-leyenda"></div>
 </div>
@@ -79,6 +85,7 @@
                        { soloLectura: true, desdeElPrincipio: true });
   pz.cargar({{ (jugada.datos or {})|tojson }});
 
+  function pintarLeyenda() {
   //  La leyenda se arma con lo que HAY en el campo. Poner las diez fichas y
   //  los cuatro trazos siempre sería una chuleta que no habla de esta jugada.
   var hay = {};
@@ -87,13 +94,14 @@
   pz.estado.trazos.forEach(function (t) { trazos[t.tipo] = true; });
 
   var caja = document.getElementById('pj-leyenda');
+  caja.innerHTML = '';
   Object.keys(hay).forEach(function (tipo) {
     var meta = pz.TIPOS[tipo];
     if (!meta) { return; }
     var s = document.createElement('span');
     s.className = 'pj-ley';
     s.innerHTML = '<span class="pj-ley__p" style="background:' + meta.color + '"></span>' +
-                  meta.etiqueta;
+                  (tipo === 'jugador' && pz.esPartido() ? 'Nosotros' : meta.etiqueta);
     caja.appendChild(s);
   });
   Object.keys(trazos).forEach(function (tipo) {
@@ -109,6 +117,31 @@
       '</svg>' + m.etiqueta;
     caja.appendChild(s);
   });
+  document.getElementById('pj-ctrl').hidden = (pz.estado.momentos || []).length < 2;
+  }
+
+  //  Solo las fases que el entrenador preparó: una pestaña que enseña lo mismo
+  //  que la anterior hace dudar al chaval de si se le escapa algo.
+  function pintarFases() {
+    var caja = document.getElementById('pj-fases');
+    var hay = pz.esPartido() ? Object.keys(pz.FASES).filter(function (k) { return PREPARADAS[k]; }) : [];
+    caja.hidden = hay.length < 2;
+    caja.innerHTML = '';
+    hay.forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pj-fase' + (pz.estado.fase === k ? ' on' : '');
+      b.textContent = pz.FASES[k].etiqueta;
+      b.addEventListener('click', function () {
+        if (pz.cambiarFase(k)) { pintarFases(); pintarLeyenda(); }
+      });
+      caja.appendChild(b);
+    });
+  }
+  var PREPARADAS = {};
+  Object.keys(pz.FASES).forEach(function (k) { PREPARADAS[k] = pz.tieneFase(k); });
+  pintarFases();
+  pintarLeyenda();
 
   var play = document.getElementById('pj-play');
   if (play) {

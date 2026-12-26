@@ -22,6 +22,15 @@
 
 {% block head %}
 <style>
+  .tc-entradas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tc-entrada { display: flex; flex-direction: column; gap: 3px; padding: 15px 14px;
+                border-radius: var(--r-xl); background: #fff; color: var(--text);
+                border: 1px solid var(--border); text-decoration: none;
+                box-shadow: var(--sh-sm); }
+  .tc-entrada--partido { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .tc-entrada__t { font-size: 15px; font-weight: 800; margin-top: 5px; }
+  .tc-entrada__s { font-size: 11.5px; line-height: 1.4; opacity: .85; }
+
   .tc-filtros { display: flex; gap: 6px; overflow-x: auto; padding: 14px 16px 0;
                 scrollbar-width: none; }
   .tc-filtros::-webkit-scrollbar { display: none; }
@@ -68,9 +77,20 @@
 {% block content %}
 
 <div style="padding:16px 16px 0">
-  <a class="pf-btn pf-btn--primary pf-btn--block" href="{{ url_for('futbol.c_pizarra') }}">
-    <i data-ico="plus" class="pf-ico--sm"></i> Nueva jugada, rondo o rueda
-  </a>
+  {# Dos entradas y un solo motor: el día del partido se piensa en el once y el
+     rival; el martes, en el ejercicio. Lo que cambia es con qué se arranca. #}
+  <div class="tc-entradas">
+    <a class="tc-entrada tc-entrada--partido" href="{{ url_for('futbol.c_pizarra', modo='partido') }}">
+      <i data-ico="shield"></i>
+      <span class="tc-entrada__t">Partido</span>
+      <span class="tc-entrada__s">Tu once, el rival y las fases</span>
+    </a>
+    <a class="tc-entrada" href="{{ url_for('futbol.c_pizarra') }}">
+      <i data-ico="target"></i>
+      <span class="tc-entrada__t">Entrenamiento</span>
+      <span class="tc-entrada__s">Jugadas, rondos y ruedas</span>
+    </a>
+  </div>
 </div>
 
 {% if jugadas %}
